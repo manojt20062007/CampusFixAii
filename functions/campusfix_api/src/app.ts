@@ -16,7 +16,11 @@ import {
   verifySessionToken,
 } from './security';
 import { canTransition } from './stateMachine';
-import { generateRuleBasedSuggestion } from './suggestions';
+import {
+  getClassifierStatus,
+  getHybridSuggestion,
+  retrainClassifierFromIncidents,
+} from './suggestions';
 import {
   Attachment,
   Incident,
@@ -81,13 +85,15 @@ export function createApp(store: DataStoreAdapter, storage: ObjectStorageAdapter
 
   // Health & environment info (no secrets leaked)
   app.get('/api/health', (_req, res) => {
+    const ml = getClassifierStatus();
     res.json({
       status: 'ok',
       service: 'campusfix_api',
       mode: config.env,
       storage_mode: storage.mode,
       datastore_mode: store.mode,
-      ai_mode: config.aiApiKey && config.aiProvider !== 'rule-based' ? 'ai-assisted' : 'rule-based',
+      ai_mode: ml.gemini_enabled ? 'hybrid-gemini+ml' : ml.ml_model_loaded ? 'ml-trained' : 'rule-based',
+      ai_pipeline: ml.active_pipeline,
       timestamp: new Date().toISOString(),
     });
   });
@@ -656,14 +662,15 @@ export function createApp(store: DataStoreAdapter, storage: ObjectStorageAdapter
     });
   });
 
-  // Live preview of rule-based suggestion before submitting complaint
-  tRouter.post('/suggestions/preview', (req: AuthedRequest, res) => {
+  // Live preview of hybrid AI/ML suggestion before submitting complaint
+  tRouter.post('/suggestions/preview', async (req: AuthedRequest, res) => {
     const schema = z.object({
       title: z.string().min(1),
       description: z.string().default(''),
       block: z.string().default(''),
       floor: z.string().default(''),
       room_or_area: z.string().default(''),
+      issue_photo_data_url: z.string().optional(),
     });
     const parsed = schema.safeParse(req.body);
     if (!parsed.success) {
@@ -675,7 +682,7 @@ export function createApp(store: DataStoreAdapter, storage: ObjectStorageAdapter
     const departments = store.getTable('departments').filter((d) => d.tenant_id === tenant.id);
     const existingIncidents = store.getTable('incidents').filter((i) => i.tenant_id === tenant.id);
 
-    const suggestion = generateRuleBasedSuggestion({
+    const suggestion = await getHybridSuggestion({
       ...parsed.data,
       departments,
       categories: settings?.categories || ['General Maintenance'],
@@ -903,10 +910,10 @@ export function createApp(store: DataStoreAdapter, storage: ObjectStorageAdapter
       return;
     }
 
-    // Generate AI/rule suggestions
+    // Generate hybrid AI/ML/rule suggestions (Gemini text + issue photo -> ML Naive Bayes -> Rule-based)
     const departments = store.getTable('departments').filter((d) => d.tenant_id === tenant.id);
     const existingIncidents = store.getTable('incidents').filter((i) => i.tenant_id === tenant.id);
-    const suggestion = generateRuleBasedSuggestion({
+    const suggestion = await getHybridSuggestion({
       title: parsed.data.title,
       description: parsed.data.description,
       block: parsed.data.block,
@@ -915,6 +922,7 @@ export function createApp(store: DataStoreAdapter, storage: ObjectStorageAdapter
       departments,
       categories: settings.categories,
       existingIncidents,
+      issuePhotoDataUrl: parsed.data.issue_photo_data_url,
     });
 
     // Pick first active workflow level for this tenant (dynamic per college!)
@@ -1747,6 +1755,31 @@ export function createApp(store: DataStoreAdapter, storage: ObjectStorageAdapter
     (_req, res) => {
       const summary = runEscalationCheck(store);
       res.json({ summary });
+    }
+  );
+
+  // Hybrid AI / ML model status & online retraining from real complaints
+  tRouter.get(
+    '/admin/ml/status',
+    requireRoles('TENANT_ADMIN', 'DEPT_MANAGER', 'SUPER_ADMIN'),
+    (_req, res) => {
+      res.json({ ml: getClassifierStatus() });
+    }
+  );
+
+  tRouter.post(
+    '/admin/ml/retrain',
+    requireRoles('TENANT_ADMIN', 'SUPER_ADMIN'),
+    (req: AuthedRequest, res) => {
+      const allIncidents = store.getTable('incidents');
+      const result = retrainClassifierFromIncidents(allIncidents);
+      recordAudit(
+        req.authUser!,
+        req.tenant!.id,
+        'ML_MODEL_RETRAINED',
+        `Retrained Naive Bayes classifier v${result.version} (${result.total_samples} samples; ${result.live_incident_samples} live incidents).`
+      );
+      res.json({ retrain: result, status: getClassifierStatus() });
     }
   );
 

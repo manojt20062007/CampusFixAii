@@ -11,6 +11,8 @@ export interface AppConfig {
   aiProvider: string;
   aiApiKey: string;
   aiModel: string;
+  geminiApiKey: string;
+  geminiModel: string;
   exposeDemoAccounts: boolean;
 }
 
@@ -40,9 +42,11 @@ export const config: AppConfig = {
     : defaultLocalDir,
   corsOrigin: process.env.CORS_ORIGIN || 'http://localhost:5173',
   maxImageBytes: Number(process.env.MAX_IMAGE_BYTES || 5 * 1024 * 1024),
-  aiProvider: process.env.AI_PROVIDER || 'rule-based',
+  aiProvider: process.env.AI_PROVIDER || 'hybrid',
   aiApiKey: process.env.AI_API_KEY || '',
   aiModel: process.env.AI_MODEL || '',
+  geminiApiKey: process.env.GEMINI_API_KEY || process.env.AI_API_KEY || '',
+  geminiModel: process.env.GEMINI_MODEL || process.env.AI_MODEL || 'gemini-2.0-flash',
   exposeDemoAccounts:
     process.env.EXPOSE_DEMO_ACCOUNTS === 'true' || env === 'local-dev',
 };

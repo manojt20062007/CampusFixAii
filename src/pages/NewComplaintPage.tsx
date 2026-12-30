@@ -11,7 +11,7 @@ import { apiRequest } from '../lib/api';
 import { PriorityLevel, TenantBootstrap } from '../types/domain';
 
 interface PreviewSuggestion {
-  source: 'RULE_BASED' | 'AI_ASSISTED';
+  source: 'RULE_BASED' | 'ML_TRAINED' | 'AI_ASSISTED';
   suggested_category: string;
   suggested_priority: PriorityLevel;
   suggested_department_id: string;
@@ -75,7 +75,14 @@ export const NewComplaintPage: React.FC = () => {
         `/api/t/${slug}/suggestions/preview`,
         {
           method: 'POST',
-          body: JSON.stringify({ title, description, block, floor, room_or_area: roomOrArea }),
+          body: JSON.stringify({
+            title,
+            description,
+            block,
+            floor,
+            room_or_area: roomOrArea,
+            issue_photo_data_url: issuePhoto?.dataUrl,
+          }),
         }
       );
       setSuggestion(res.suggestion);
@@ -314,7 +321,13 @@ export const NewComplaintPage: React.FC = () => {
             <div className="rounded-lg border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-950">
               <div className="mb-1.5 flex flex-wrap items-center gap-2">
                 <FeatureLabel
-                  kind={suggestion.source === 'AI_ASSISTED' ? 'AI_ASSISTED' : 'RULE_BASED'}
+                  kind={
+                    suggestion.source === 'AI_ASSISTED'
+                      ? 'AI_ASSISTED'
+                      : suggestion.source === 'ML_TRAINED'
+                      ? 'ML_TRAINED'
+                      : 'RULE_BASED'
+                  }
                 />
                 <span className="font-semibold">
                   Suggested: {suggestion.suggested_category} · {suggestion.suggested_department_name}

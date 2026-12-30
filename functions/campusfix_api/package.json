@@ -6,12 +6,13 @@
   "main": "dist/index.js",
   "scripts": {
     "dev": "tsx watch src/server.ts",
-    "build": "tsc",
+    "build": "tsc && node -e \"const fs=require('fs'); fs.mkdirSync('dist/ml',{recursive:true}); fs.copyFileSync('src/ml/model.json','dist/ml/model.json'); fs.copyFileSync('src/ml/trainingData.json','dist/ml/trainingData.json');\"",
     "typecheck": "tsc --noEmit",
     "start": "node dist/server.js",
     "seed": "tsx src/scripts/seedCli.ts",
     "reset-data": "tsx src/scripts/resetCli.ts",
-    "run-escalation": "tsx src/scripts/escalationCli.ts"
+    "run-escalation": "tsx src/scripts/escalationCli.ts",
+    "train-ml": "tsx src/ml/trainCli.ts"
   },
   "dependencies": {
     "@types/cors": "^2.8.17",

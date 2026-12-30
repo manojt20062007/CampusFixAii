@@ -106,7 +106,7 @@ export const IncidentsListPage: React.FC = () => {
             <input
               type="search"
               placeholder="Search ref, title, room…"
-              className="input pl-9 text-xs"
+              className="input !pl-9 text-xs"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />

@@ -288,7 +288,13 @@ export const IncidentDetailPage: React.FC = () => {
                   Triage Suggestions (Advisory)
                 </h2>
                 <FeatureLabel
-                  kind={ai_assessment.source === 'AI_ASSISTED' ? 'AI_ASSISTED' : 'RULE_BASED'}
+                  kind={
+                    ai_assessment.source === 'AI_ASSISTED'
+                      ? 'AI_ASSISTED'
+                      : ai_assessment.source === 'ML_TRAINED'
+                      ? 'ML_TRAINED'
+                      : 'RULE_BASED'
+                  }
                 />
               </div>
               <p className="text-xs text-slate-700">

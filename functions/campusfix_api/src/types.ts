@@ -226,7 +226,7 @@ export interface AIAssessment {
   id: string;
   tenant_id: string;
   incident_id: string;
-  source: 'RULE_BASED' | 'AI_ASSISTED';
+  source: 'RULE_BASED' | 'ML_TRAINED' | 'AI_ASSISTED';
   suggested_category: string;
   suggested_priority: PriorityLevel;
   suggested_department_id: string;
