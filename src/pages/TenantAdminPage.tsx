@@ -17,12 +17,16 @@ export const TenantAdminPage: React.FC = () => {
   const [tab, setTab] = useState<'settings' | 'workflow' | 'locations' | 'users'>('settings');
 
   // Editable settings
+  const [campusName, setCampusName] = useState('');
+  const [campusLat, setCampusLat] = useState(12.9716);
+  const [campusLng, setCampusLng] = useState(77.5946);
   const [radius, setRadius] = useState(750);
   const [repairSla, setRepairSla] = useState(24);
   const [allowFallback, setAllowFallback] = useState(true);
   const [requireSelfie, setRequireSelfie] = useState(true);
   const [retentionDays, setRetentionDays] = useState(30);
   const [finalLabel, setFinalLabel] = useState('Campus Director');
+  const [locating, setLocating] = useState(false);
 
   // Editable workflow levels
   const [levels, setLevels] = useState<WorkflowLevel[]>([]);
@@ -48,6 +52,9 @@ export const TenantAdminPage: React.FC = () => {
       ]);
       setBootstrap(boot);
       setUsers(usr.users);
+      setCampusName(boot.settings.campus_name);
+      setCampusLat(boot.settings.campus_lat);
+      setCampusLng(boot.settings.campus_lng);
       setRadius(boot.settings.campus_radius_meters);
       setRepairSla(boot.settings.default_repair_sla_hours);
       setAllowFallback(boot.settings.allow_location_fallback);
@@ -69,11 +76,36 @@ export const TenantAdminPage: React.FC = () => {
     void load();
   }, [load]);
 
+  const useCurrentLocation = () => {
+    if (!navigator.geolocation) {
+      setNotice('Geolocation is not supported in this browser.');
+      return;
+    }
+    setLocating(true);
+    setNotice(null);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setCampusLat(Number(pos.coords.latitude.toFixed(6)));
+        setCampusLng(Number(pos.coords.longitude.toFixed(6)));
+        setNotice('Filled campus latitude & longitude from your current location. Click Save College Settings to apply.');
+        setLocating(false);
+      },
+      () => {
+        setNotice('Could not read GPS location. Enter latitude and longitude manually (e.g., from Google Maps).');
+        setLocating(false);
+      },
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  };
+
   const saveSettings = async () => {
     setNotice(null);
     await apiRequest(`/api/t/${slug}/admin/settings`, {
       method: 'PATCH',
       body: JSON.stringify({
+        campus_name: campusName.trim() || undefined,
+        campus_lat: Number(campusLat),
+        campus_lng: Number(campusLng),
         campus_radius_meters: Number(radius),
         default_repair_sla_hours: Number(repairSla),
         allow_location_fallback: allowFallback,
@@ -211,6 +243,56 @@ export const TenantAdminPage: React.FC = () => {
 
       {tab === 'settings' && (
         <div className="card space-y-4 p-6">
+          <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="text-sm font-semibold text-slate-900">Campus Center Coordinates</h3>
+                <p className="text-xs text-slate-500">
+                  Used for the near-campus geofence check when students submit complaints.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={useCurrentLocation}
+                disabled={locating}
+                className="btn-secondary text-xs"
+              >
+                {locating ? 'Getting GPS…' : 'Use My Current Location'}
+              </button>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-3">
+              <div>
+                <label className="label">Campus Name</label>
+                <input
+                  type="text"
+                  className="input"
+                  value={campusName}
+                  onChange={(e) => setCampusName(e.target.value)}
+                />
+              </div>
+              <div>
+                <label className="label">Campus Latitude</label>
+                <input
+                  type="number"
+                  step="0.000001"
+                  className="input"
+                  value={campusLat}
+                  onChange={(e) => setCampusLat(Number(e.target.value))}
+                />
+              </div>
+              <div>
+                <label className="label">Campus Longitude</label>
+                <input
+                  type="number"
+                  step="0.000001"
+                  className="input"
+                  value={campusLng}
+                  onChange={(e) => setCampusLng(Number(e.target.value))}
+                />
+              </div>
+            </div>
+          </div>
+
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label className="label">Campus Radius (meters; 500–1000 proposed)</label>
