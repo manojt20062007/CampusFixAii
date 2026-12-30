@@ -14,17 +14,17 @@
     "run-escalation": "tsx src/scripts/escalationCli.ts"
   },
   "dependencies": {
-    "cors": "^2.8.5",
-    "express": "^4.21.2",
-    "pg": "^8.23.1",
-    "zod": "^3.24.1"
-  },
-  "devDependencies": {
     "@types/cors": "^2.8.17",
     "@types/express": "^5.0.0",
     "@types/node": "^22.10.5",
     "@types/pg": "^8.23.1",
-    "tsx": "^4.19.2",
-    "typescript": "5.9.3"
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "pg": "^8.23.1",
+    "typescript": "5.9.3",
+    "zod": "^3.24.1"
+  },
+  "devDependencies": {
+    "tsx": "^4.19.2"
   }
 }
