@@ -1,0 +1,27 @@
+services:
+  - type: web
+    name: campusfix-api
+    runtime: node
+    region: singapore
+    plan: free
+    rootDir: functions/campusfix_api
+    buildCommand: npm install && npm run build
+    startCommand: npm run start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: CAMPUSFIX_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false # Paste Neon Postgres pooled connection string in Render dashboard
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: CORS_ORIGIN
+        sync: false # Set to your Vercel URL, e.g. https://campusfix-ai.vercel.app (supports *.vercel.app)
+      - key: ESCALATION_INTERVAL_MINUTES
+        value: "15"
+      - key: EXPOSE_DEMO_ACCOUNTS
+        value: "true" # Set to false after hackathon demo
+      - key: AI_PROVIDER
+        value: rule-based

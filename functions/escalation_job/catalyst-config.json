@@ -1,0 +1,10 @@
+{
+  "deployment": {
+    "name": "escalation_job",
+    "stack": "node20",
+    "type": "job"
+  },
+  "execution": {
+    "main": "dist/index.js"
+  }
+}

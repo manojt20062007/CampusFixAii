@@ -1,0 +1,16 @@
+{
+  "functions": {
+    "targets": [
+      "campusfix_api",
+      "escalation_job"
+    ],
+    "ignore": [
+      "node_modules",
+      "src"
+    ],
+    "source": "functions"
+  },
+  "client": {
+    "source": "dist"
+  }
+}

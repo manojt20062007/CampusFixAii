@@ -1,0 +1,24 @@
+# Dependencies
+node_modules/
+dist/
+functions/*/dist/
+functions/*/node_modules/
+
+# Environment & secrets
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+
+# Local dev database & object storage
+.local-data/
+
+# Logs & OS
+*.log
+.DS_Store
+Thumbs.db
+
+# Catalyst CLI local state
+.catalyst/
+.build/

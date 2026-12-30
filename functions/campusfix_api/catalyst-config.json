@@ -1,0 +1,13 @@
+{
+  "deployment": {
+    "name": "campusfix_api",
+    "stack": "node20",
+    "type": "advancedio",
+    "env_variables": {
+      "CAMPUSFIX_ENV": "catalyst-dev"
+    }
+  },
+  "execution": {
+    "main": "dist/index.js"
+  }
+}
